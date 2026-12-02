@@ -12,12 +12,7 @@ var unlockCmd = &cobra.Command{
 	Use:   "unlock",
 	Short: "Decrypt vault to <root>/decrypted/ (human use)",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		pass, err := ensureUnlocked()
-		if err != nil {
-			return err
-		}
-
-		v, err := vault.Load(pass)
+		v, err := loadAll(ensureUnlocked)
 		if err != nil {
 			return err
 		}

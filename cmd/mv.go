@@ -5,7 +5,6 @@ import (
 	"os"
 	"sort"
 
-	"github.com/DomiIRL/vault-mcp/internal/vault"
 	"github.com/spf13/cobra"
 )
 
@@ -14,26 +13,16 @@ var mvCmd = &cobra.Command{
 	Short: "Rename a service, or every service under a prefix ending in /",
 	Args:  cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		pass, err := ensureUnlocked()
+		st, err := openStore()
 		if err != nil {
 			return err
 		}
-
-		v, err := vault.Load(pass)
+		moves, err := st.Rename(args[0], args[1])
 		if err != nil {
 			return err
 		}
-
-		moves, err := v.Rename(args[0], args[1])
-		if err != nil {
+		if err := st.Close(); err != nil {
 			return err
-		}
-
-		if err := vault.Save(pass, v); err != nil {
-			return fmt.Errorf("save vault: %w", err)
-		}
-		if err := vault.UpdateIndex(v); err != nil {
-			return fmt.Errorf("update index: %w", err)
 		}
 
 		srcs := make([]string, 0, len(moves))

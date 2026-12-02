@@ -22,11 +22,7 @@ var sshCmd = &cobra.Command{
 			return fmt.Errorf("interactive sessions are not supported\nusage: vault-mcp ssh %s -- <command>", service)
 		}
 
-		pass, err := ensureUnlocked()
-		if err != nil {
-			return err
-		}
-		s, err := vault.Load(pass)
+		s, err := loadAll(ensureUnlocked)
 		if err != nil {
 			return err
 		}

@@ -19,11 +19,7 @@ var execCmd = &cobra.Command{
 		}
 		service, cmdArgs := args[0], args[2:]
 
-		pass, err := ensureUnlocked()
-		if err != nil {
-			return err
-		}
-		s, err := vault.Load(pass)
+		s, err := loadAll(ensureUnlocked)
 		if err != nil {
 			return err
 		}

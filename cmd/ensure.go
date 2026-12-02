@@ -77,3 +77,16 @@ func registerMachine() (string, error) {
 	fmt.Fprintln(os.Stderr, "Registered. This machine is ready.")
 	return pass, nil
 }
+
+// openStore opens vault.age, plus Proton Pass when config.json routes to it, prompting for
+// first-time setup if needed.
+func openStore() (*vault.Store, error) { return vault.OpenStore(ensureUnlocked) }
+
+// loadAll returns the services of every backend, merged.
+func loadAll(passphrase func() (string, error)) (*vault.Vault, error) {
+	st, err := vault.OpenStore(passphrase)
+	if err != nil {
+		return nil, err
+	}
+	return st.Load()
+}

@@ -77,19 +77,23 @@ func init() {
 	rootCmd.AddCommand(serveCmd)
 }
 
-// loadVault reads the passphrase from the keychain and decrypts the vault.
+// loadVault reads the passphrase from the keychain and loads every backend.
 // Never prompts — returns a clear error if the machine is not registered.
 func loadVault() (*vault.Vault, error) {
-	pass, err := keychain.LoadPassphrase()
-	if err != nil {
-		return nil, fmt.Errorf("vault not registered on this machine — run 'vault-mcp init' in a terminal first")
-	}
-	v, err := vault.Load(pass)
+	v, err := loadAll(keychainPassphrase)
 	if err != nil {
 		return nil, err
 	}
 	vault.TrackSecrets(v)
 	return v, nil
+}
+
+func keychainPassphrase() (string, error) {
+	pass, err := keychain.LoadPassphrase()
+	if err != nil {
+		return "", fmt.Errorf("vault not registered on this machine — run 'vault-mcp init' in a terminal first")
+	}
+	return pass, nil
 }
 
 // Every tool result goes through toolError/toolText, so redacting here covers

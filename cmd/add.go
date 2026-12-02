@@ -52,17 +52,16 @@ var addCmd = &cobra.Command{
 			return err
 		}
 
-		vpass, err := ensureUnlocked()
+		st, err := openStore()
+		if err != nil {
+			return err
+		}
+		exists, err := st.Has(service, key)
 		if err != nil {
 			return err
 		}
 
-		v, err := vault.Load(vpass)
-		if err != nil {
-			return err
-		}
-
-		if v.Has(service, key) && !addForce {
+		if exists && !addForce {
 			// Piped input is used up by the value, so there is nobody to ask.
 			if !term.IsTerminal(int(os.Stdin.Fd())) {
 				return fmt.Errorf("%s/%s already exists, pass --force to overwrite it", service, key)
@@ -75,13 +74,11 @@ var addCmd = &cobra.Command{
 				return nil
 			}
 		}
-		v.Set(service, key, value, addProperty)
-
-		if err := vault.Save(vpass, v); err != nil {
-			return fmt.Errorf("save vault: %w", err)
+		if err := st.Set(service, key, value, addProperty); err != nil {
+			return err
 		}
-		if err := vault.UpdateIndex(v); err != nil {
-			return fmt.Errorf("update index: %w", err)
+		if err := st.Close(); err != nil {
+			return err
 		}
 
 		kind := "secret"

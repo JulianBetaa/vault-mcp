@@ -148,6 +148,37 @@ an embedded base64 certificate or key. File secrets are not sent over `vault_ssh
 passphrase per root, so a second vault (one per agent, per client) has its own
 passphrase next to the default one.
 
+## Proton Pass backend
+
+Services can live in [Proton Pass](https://protonpass.github.io/pass-cli/) instead of
+`vault.age`, for example in a vault you share with someone. A `config.json` next to
+`vault.age` routes service prefixes to Pass vaults:
+
+```json
+{"proton": {"homelab/": "Homelab"}}
+```
+
+`homelab/<item title>` is then read from the Pass vault Homelab, and every other service
+from `vault.age`. Commands and MCP tools are unchanged. Install `pass-cli`
+(`brew install protonpass/tap/pass-cli`) and log in once with `pass-cli login`; vault-mcp
+only calls it.
+
+- **Mapping.** One item per service. Login fields become `USERNAME`, `EMAIL`, `URL`
+  (properties) and `PASSWORD`, `TOTP_URI` (secrets). Custom fields become env vars by name
+  (`API token` → `API_TOKEN`): hidden ones as secrets, text ones as properties. Trashed
+  items are ignored.
+- **`add`** to a new service creates a note item, reading the value from stdin. On an
+  existing item it runs `pass-cli item update`, which takes the value as an argument, so
+  the value is in the process list while that call runs. A field keeps its type: change
+  secret ↔ property in the app.
+- **`mv`** retitles the item, within the same Pass vault.
+- **`remove`** cannot remove a field, because pass-cli has no command for it; do it in the
+  app. A routed service that is still in `vault.age` is removed there, so an old copy can
+  be cleaned up after moving it.
+- **Agent tokens.** When pass-cli is logged in with an agent personal access token,
+  vault-mcp sets `PROTON_PASS_AGENT_REASON` (unless you set one), and Proton records every
+  access with it.
+
 ## SSH proxy
 
 Give a service these keys and `vault_ssh` works against it:
@@ -191,7 +222,8 @@ to define, whether that is an environment, a client, or a machine. On `unlock`,
 ## Security model
 
 Values are never passed as CLI arguments, so they stay out of your shell history and out
-of the process list.
+of the process list. The one exception is updating an existing Proton Pass item (see
+above).
 
 Every tool result goes through a redactor that replaces secret values with `[REDACTED]`
 before the agent sees it. That catches a verbose `curl`, an `env` on a remote host, or a

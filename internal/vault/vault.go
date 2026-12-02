@@ -90,14 +90,7 @@ func (v *Vault) Delete(service, key string) bool {
 // Rename moves a service to a new name. A from ending in "/" moves every service under
 // that prefix. Nothing changes if a target name is already taken.
 func (v *Vault) Rename(from, to string) (map[string]string, error) {
-	moves := map[string]string{}
-	for _, svc := range v.Services() {
-		if svc == from {
-			moves[svc] = to
-		} else if strings.HasSuffix(from, "/") && strings.HasPrefix(svc, from) {
-			moves[svc] = to + strings.TrimPrefix(svc, from)
-		}
-	}
+	moves := planMoves(v.Services(), from, to)
 	if len(moves) == 0 {
 		return nil, fmt.Errorf("no service matches %q", from)
 	}
@@ -118,6 +111,20 @@ func (v *Vault) Rename(from, to string) (map[string]string, error) {
 		}
 	}
 	return moves, nil
+}
+
+// planMoves maps each service matched by from (exact, or under it when from ends in "/") to
+// its new name.
+func planMoves(services []string, from, to string) map[string]string {
+	moves := map[string]string{}
+	for _, svc := range services {
+		if svc == from {
+			moves[svc] = to
+		} else if strings.HasSuffix(from, "/") && strings.HasPrefix(svc, from) {
+			moves[svc] = to + strings.TrimPrefix(svc, from)
+		}
+	}
+	return moves
 }
 
 func (v *Vault) Has(service, key string) bool {

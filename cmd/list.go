@@ -13,12 +13,7 @@ var listCmd = &cobra.Command{
 	Short: "List keys in the vault — property values are shown, secret values never are",
 	Args:  cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		vpass, err := ensureUnlocked()
-		if err != nil {
-			return err
-		}
-
-		v, err := vault.Load(vpass)
+		v, err := loadAll(ensureUnlocked)
 		if err != nil {
 			return err
 		}
